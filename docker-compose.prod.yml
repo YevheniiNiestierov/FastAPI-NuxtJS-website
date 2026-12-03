@@ -49,6 +49,10 @@ services:
     environment:
       - NUXT_PUBLIC_API_BASE=${NUXT_PUBLIC_API_BASE:-https://api.natur-savon.com.ua}
       - NUXT_PUBLIC_CDN_BASE=${NUXT_PUBLIC_CDN_BASE:-https://assets.natur-savon.com.ua}
+      # Optional analytics (GA4 + Google Ads); empty = disabled
+      - NUXT_PUBLIC_GA_ID=${NUXT_PUBLIC_GA_ID:-}
+      - NUXT_PUBLIC_GADS_ID=${NUXT_PUBLIC_GADS_ID:-}
+      - NUXT_PUBLIC_GADS_PURCHASE_LABEL=${NUXT_PUBLIC_GADS_PURCHASE_LABEL:-}
       # SSR fetches go container-to-container
       - NUXT_API_BASE_INTERNAL=http://backend:8000
     ports:

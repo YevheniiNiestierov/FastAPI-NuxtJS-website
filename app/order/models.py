@@ -18,3 +18,5 @@ class Order(Base):
     total_sum = Column(Integer, nullable=False)
     user_id = Column(String, nullable=False)
     privacy_policy_accepted = Column(Boolean, default=True, nullable=False)
+    # Marketing attribution captured on the storefront: utm_* and gclid/gbraid/wbraid
+    attribution = Column(JSON, nullable=True)

@@ -42,7 +42,10 @@ services:
       # Local: the browser talks to the API on localhost, no CDN
       - NUXT_PUBLIC_API_BASE=http://localhost:8000
       - NUXT_PUBLIC_CDN_BASE=
-      # SSR fetches go container-to-container
+      # Analytics is off locally unless these are set in .env
+      - NUXT_PUBLIC_GA_ID=${NUXT_PUBLIC_GA_ID:-}
+      - NUXT_PUBLIC_GADS_ID=${NUXT_PUBLIC_GADS_ID:-}
+      - NUXT_PUBLIC_GADS_PURCHASE_LABEL=${NUXT_PUBLIC_GADS_PURCHASE_LABEL:-}      # SSR fetches go container-to-container
       - NUXT_API_BASE_INTERNAL=http://backend:8000
     ports:
       - "3000:3000"

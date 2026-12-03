@@ -64,7 +64,8 @@ def create_order_from_cart(db: Session, session_id: uuid.UUID, order: CreateOrde
         created_at=datetime.utcnow(),
         total_sum=int(total_sum),
         user_id=str(session_id),
-        privacy_policy_accepted=order.privacy_policy_accepted
+        privacy_policy_accepted=order.privacy_policy_accepted,
+        attribution=order.attribution
     )
 
     db.add(new_order)
@@ -79,7 +80,9 @@ def create_order_from_cart(db: Session, session_id: uuid.UUID, order: CreateOrde
     return {
         "message": "Order created successfully",
         "order_id": new_order.order_id,
-        "order_number": new_order.order_number
+        "order_number": new_order.order_number,
+        "total_sum": new_order.total_sum,
+        "products": products
     }
 
 

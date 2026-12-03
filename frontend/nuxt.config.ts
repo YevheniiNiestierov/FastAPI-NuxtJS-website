@@ -9,7 +9,11 @@ export default defineNuxtConfig({
     public: {
       siteUrl: (process.env.NUXT_SITE_URL || 'https://natur-savon.com.ua').replace(/\/$/, ''),
       apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:8000',
-      cdnBase: (process.env.NUXT_PUBLIC_CDN_BASE || '').replace(/\/$/, '')
+      cdnBase: (process.env.NUXT_PUBLIC_CDN_BASE || '').replace(/\/$/, ''),
+      // Optional analytics (empty = analytics disabled)
+      gaId: process.env.NUXT_PUBLIC_GA_ID || '',
+      gadsId: process.env.NUXT_PUBLIC_GADS_ID || '',
+      gadsPurchaseLabel: process.env.NUXT_PUBLIC_GADS_PURCHASE_LABEL || ''
     }
   },
   // Static files from /public are not fingerprinted, so cache them for 30 days (not "immutable").

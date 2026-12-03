@@ -15,6 +15,12 @@ def create_admin():
         conn.execute(text("ALTER TABLE products ADD COLUMN IF NOT EXISTS ingredients VARCHAR"))
         conn.execute(text("ALTER TABLE products ADD COLUMN IF NOT EXISTS characteristics JSONB"))
         conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_products_slug ON products (slug)"))
+        conn.execute(text("ALTER TABLE IF EXISTS orders ADD COLUMN IF NOT EXISTS attribution JSON"))
+        # older databases predate the human-readable order number
+        conn.execute(text("ALTER TABLE IF EXISTS orders ADD COLUMN IF NOT EXISTS order_number VARCHAR"))
+        conn.execute(text(
+            "ALTER TABLE IF EXISTS orders ADD COLUMN IF NOT EXISTS privacy_policy_accepted BOOLEAN NOT NULL DEFAULT TRUE"
+        ))
         conn.execute(text(
             "CREATE TABLE IF NOT EXISTS bundle_items ("
             "bundle_id VARCHAR NOT NULL REFERENCES products(id) ON DELETE CASCADE, "

@@ -191,6 +191,7 @@ import { ref, onMounted } from 'vue';
 import { useRuntimeConfig, navigateTo } from '#app';
 
 const config = useRuntimeConfig();
+const analytics = useAnalytics();
 const sessionID = ref(null);
 const showPreview = ref(false);
 const orderPreview = ref(null);
@@ -234,25 +235,30 @@ const getCartItems = async () => {
 };
 
 const increaseQuantity = async (productId) => {
+  const item = cartItems.value.find(p => p.id === productId);
   try {
     await $fetch(`${config.public.apiBase}/cart/add/${productId}`, {
       headers: {
         'Session-ID': sessionID.value
       }
     });
+    if (item) analytics.addToCart(item, 1);
     await getCartItems();
   } catch (error) {
     console.error('Error increasing quantity:', error);
   }
 };
 
+// The backend /cart/delete endpoint removes one unit per call
 const decreaseQuantity = async (productId) => {
+  const item = cartItems.value.find(p => p.id === productId);
   try {
     await $fetch(`${config.public.apiBase}/cart/delete/${productId}`, {
       headers: {
         'Session-ID': sessionID.value
       }
     });
+    if (item) analytics.removeFromCart(item, 1);
     await getCartItems();
   } catch (error) {
     console.error('Error decreasing quantity:', error);
@@ -260,12 +266,14 @@ const decreaseQuantity = async (productId) => {
 };
 
 const removeProduct = async (productId) => {
+  const item = cartItems.value.find(p => p.id === productId);
   try {
     await $fetch(`${config.public.apiBase}/cart/delete/${productId}`, {
       headers: {
         'Session-ID': sessionID.value
       }
     });
+    if (item) analytics.removeFromCart(item, 1);
     await getCartItems();
   } catch (error) {
     console.error('Error removing product:', error);
@@ -304,8 +312,15 @@ const confirmOrder = async () => {
         'Session-ID': sessionID.value,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify(order.value)
+      body: JSON.stringify({ ...order.value, attribution: analytics.getAttribution() })
     });
+
+    // Purchase is reported only now, after the backend confirmed the order
+    analytics.purchase(
+      response.order_id,
+      Number(response.total_sum),
+      response.products || orderPreview.value?.products || []
+    );
 
     cartItems.value = [];
     cartTotal.value = 0;
@@ -330,9 +345,10 @@ const getDeliveryTypes = async () => {
   }
 };
 
-onMounted(() => {
+onMounted(async () => {
   getDeliveryTypes();
-  getCartItems();
+  await getCartItems();
+  analytics.beginCheckout(cartItems.value, cartTotal.value);
 });
 </script>
 

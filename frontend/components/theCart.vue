@@ -3,6 +3,7 @@ import { onMounted, computed, ref } from "vue";
 import { useFetch, useRuntimeConfig, useState } from "#app";
 
 const config = useRuntimeConfig();
+const analytics = useAnalytics();
 
 // -- State --
 const productsInCart = useState('productsInCart', () => []);
@@ -55,11 +56,12 @@ const fetchProductsAndTotalSum = async () => {
   }
 };
 
-const removeItemFromCart = async (productId) => {
+const removeItemFromCart = async (product) => {
   try {
-    await $fetch(`${config.public.apiBase}/cart/delete/${productId}`, {
+    await $fetch(`${config.public.apiBase}/cart/delete/${product.id}`, {
       headers: { 'Session-ID': sessionID.value }
     });
+    analytics.removeFromCart(product, 1);
     await fetchProductsAndTotalSum();
   } catch (error) {
     console.error('Error removing product:', error);
@@ -73,6 +75,7 @@ const increaseQuantity = async (product) => {
       headers: { 'Session-ID': sessionID.value },
       params: { quantity: 1 }
     });
+    analytics.addToCart(product, 1);
     await fetchProductsAndTotalSum();
   } catch (error) {
     console.error('Error increasing quantity:', error);
@@ -130,7 +133,7 @@ onMounted(async () => {
               </button>
 
               <button
-                @click="removeItemFromCart(product.id)"
+                @click="removeItemFromCart(product)"
                 class="remove-button"
                 title="Видалити один"
               >

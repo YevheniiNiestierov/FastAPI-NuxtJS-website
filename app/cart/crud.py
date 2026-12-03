@@ -111,6 +111,7 @@ def get_products_and_total_sum(db: Session, cart_id: str):
                 "id": product.id,
                 "title": product.title,
                 "slug": product.slug,
+                "product_type": product.product_type,
                 "price": str(product.price),
                 "quantity": item.quantity
             })

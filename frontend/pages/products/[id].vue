@@ -115,6 +115,7 @@ const route = useRoute();
 const productId = route.params.id;
 
 const apiBase = useApiBase();
+const analytics = useAnalytics();
 
 const fallbackImage = (title) => ({
   key: `${title}_1`,
@@ -214,6 +215,7 @@ const addItemToCart = async () => {
     });
 
     await fetchProductsAndTotalSum();
+    analytics.addToCart(product.value, selectedQuantity.value);
     alert(`Товар "${product.value.title}" додано до кошика!`);
   } catch (error) {
     console.error('Error adding product to basket:', error);
@@ -329,6 +331,8 @@ onMounted(async () => {
       localStorage.setItem('sessionID', storedSession);
     }
     sessionID.value = storedSession;
+
+    analytics.viewItem(product.value);
 
     await fetchProductsAndTotalSum();
   }
