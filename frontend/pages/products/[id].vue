@@ -55,6 +55,19 @@
         <h1 class="product-title">{{ product.title }}</h1>
         <p class="product-desc">{{ product.description }}</p>
 
+        <div
+          v-if="product.product_type === 'Подарунковий набір' && product.bundle_items?.length"
+          class="bundle-contents"
+        >
+          <h3 class="instructions-title">Що входить у набір</h3>
+          <ul class="bundle-list">
+            <li v-for="item in product.bundle_items" :key="item.product_id">
+              <NuxtLink :to="`/products/${item.slug || item.product_id}`" class="bundle-link">{{ item.title }}</NuxtLink>
+              <span v-if="item.quantity > 1" class="bundle-qty">× {{ item.quantity }}</span>
+            </li>
+          </ul>
+        </div>
+
         <div v-if="product.instructions" class="product-instructions">
           <h3 class="instructions-title">Інструкція із застосування:</h3>
           <p class="instructions-text">{{ product.instructions }}</p>
@@ -596,6 +609,37 @@ onMounted(async () => {
   border-left: 3px solid #753BBD;
   padding: 12px 16px;
   border-radius: 4px;
+}
+
+.bundle-contents {
+  background: #fafafa;
+  border-left: 3px solid #753BBD;
+  padding: 12px 16px;
+  border-radius: 4px;
+}
+
+.bundle-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bundle-link {
+  color: #753BBD;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.bundle-link:hover {
+  text-decoration: underline;
+}
+
+.bundle-qty {
+  color: #555;
+  font-weight: 600;
+  margin-left: 4px;
 }
 
 .instructions-title {

@@ -1,6 +1,20 @@
 from typing import Optional, Dict, List, Union
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 import uuid
+
+
+class BundleItemInput(BaseModel):
+    product_id: str
+    quantity: int = Field(default=1, ge=1)
+
+
+class BundleItemOut(BaseModel):
+    product_id: str
+    title: str
+    slug: Optional[str] = None
+    quantity: int
+
+    model_config = {"from_attributes": True}
 
 
 class ProductType(BaseModel):
@@ -31,6 +45,7 @@ class CreateProduct(BaseModel):
     price: int
     flavour: str
     weight: int
+    bundle_items: List[BundleItemInput] = Field(default_factory=list)
 
     class Config:
         validate_assignment = True
@@ -48,6 +63,7 @@ class Product(BaseModel):
     price: int
     flavour: str
     weight: int
+    bundle_items: List[BundleItemOut] = Field(default_factory=list)
 
     model_config = {"from_attributes": True}
 

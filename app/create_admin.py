@@ -3,6 +3,7 @@ from sqlalchemy import text
 from app.postgres.database import SessionLocal, engine, Base
 from app.users.models import User
 from app.users.hashing import get_password_hash
+from app.products.models import BundleItemModel  # noqa: F401  (registers the table before create_all)
 from app.products.crud import seed_types_and_flavours, backfill_slugs
 
 def create_admin():
@@ -14,6 +15,15 @@ def create_admin():
         conn.execute(text("ALTER TABLE products ADD COLUMN IF NOT EXISTS ingredients VARCHAR"))
         conn.execute(text("ALTER TABLE products ADD COLUMN IF NOT EXISTS characteristics JSONB"))
         conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_products_slug ON products (slug)"))
+        conn.execute(text(
+            "CREATE TABLE IF NOT EXISTS bundle_items ("
+            "bundle_id VARCHAR NOT NULL REFERENCES products(id) ON DELETE CASCADE, "
+            "item_product_id VARCHAR NOT NULL REFERENCES products(id) ON DELETE CASCADE, "
+            "quantity INTEGER NOT NULL DEFAULT 1, "
+            "PRIMARY KEY (bundle_id, item_product_id), "
+            "CONSTRAINT ck_bundle_items_quantity_positive CHECK (quantity >= 1), "
+            "CONSTRAINT ck_bundle_items_no_self CHECK (bundle_id <> item_product_id))"
+        ))
     db = SessionLocal()
     try:
         seed_types_and_flavours(db)

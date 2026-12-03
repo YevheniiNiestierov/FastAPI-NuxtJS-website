@@ -4,11 +4,13 @@ import uuid
 from urllib.parse import quote
 
 from fastapi import HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
-from app.products.models import ProductModel, ProductTypeModel, ProductFlavourModel
-from app.products.schemas import CreateProduct, ImageItem
+from app.products.models import ProductModel, ProductTypeModel, ProductFlavourModel, BundleItemModel
+from app.products.schemas import CreateProduct, ImageItem, BundleItemInput
 from app.s3.s3_config import s3, AWS_S3_BUCKET_NAME
+
+BUNDLE_PRODUCT_TYPE = "Подарунковий набір"
 
 # Optional CDN in front of the bucket (e.g. https://assets.example.com). When empty,
 # cdn_url is left blank and the frontend serves images through the API instead.
@@ -145,24 +147,63 @@ def backfill_slugs(db: Session) -> None:
     db.commit()
 
 
+def _sync_bundle_items(db: Session, db_product: ProductModel, items: list[BundleItemInput]) -> None:
+    """Replace the bundle contents; non-bundle products never keep items."""
+    if db_product.product_type != BUNDLE_PRODUCT_TYPE:
+        db.query(BundleItemModel).filter(BundleItemModel.bundle_id == db_product.id).delete()
+        return
+
+    merged: dict[str, int] = {}
+    for item in items:
+        merged[item.product_id] = merged.get(item.product_id, 0) + item.quantity
+
+    if db_product.id in merged:
+        raise HTTPException(status_code=400, detail="Набір не може містити сам себе")
+
+    if merged:
+        found = {
+            p.id: p
+            for p in db.query(ProductModel).filter(ProductModel.id.in_(list(merged))).all()
+        }
+        for pid in merged:
+            target = found.get(pid)
+            if target is None:
+                raise HTTPException(status_code=400, detail=f"Товар {pid} не існує")
+            if target.product_type == BUNDLE_PRODUCT_TYPE:
+                raise HTTPException(status_code=400, detail="Подарунковий набір не може входити в інший набір")
+
+    db.query(BundleItemModel).filter(BundleItemModel.bundle_id == db_product.id).delete()
+    db.flush()
+    for pid, qty in merged.items():
+        db.add(BundleItemModel(bundle_id=db_product.id, item_product_id=pid, quantity=qty))
+
+
 def insert_new_product(db: Session, product: CreateProduct) -> ProductModel:
     data = product.model_dump()
+    bundle_items = product.bundle_items
+    data.pop("bundle_items", None)
     slug_base = data.pop("slug", None) or data["title"]
     data["slug"] = _unique_slug(db, slugify(slug_base))
     db_product = ProductModel(id=str(uuid.uuid4()), **data)
     db.add(db_product)
+    db.flush()
+    _sync_bundle_items(db, db_product, bundle_items)
     db.commit()
-    db.refresh(db_product)
-    return db_product
+    return get_product(db, db_product.id)
+
+
+def _with_bundle_items():
+    return joinedload(ProductModel.bundle_items).joinedload(BundleItemModel.item_product)
 
 
 def get_products(db: Session) -> list[ProductModel]:
-    return db.query(ProductModel).all()
+    return db.query(ProductModel).options(_with_bundle_items()).all()
 
 
 def get_product(db: Session, id_or_slug: str) -> ProductModel:
     product = (
         db.query(ProductModel)
+        .options(_with_bundle_items())
         .filter((ProductModel.id == id_or_slug) | (ProductModel.slug == id_or_slug))
         .first()
     )
@@ -197,6 +238,16 @@ def update_product(db: Session, product_id: str, product: CreateProduct) -> Prod
     db_product = get_product(db, product_id)
     old_title = db_product.title
     data = product.model_dump()
+    data.pop("bundle_items", None)
+    if (
+        product.product_type == BUNDLE_PRODUCT_TYPE
+        and db_product.product_type != BUNDLE_PRODUCT_TYPE
+        and db.query(BundleItemModel).filter(BundleItemModel.item_product_id == db_product.id).first()
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Товар входить до складу набору, тому не може стати подарунковим набором",
+        )
     requested = data.pop("slug", None)
     for key, value in data.items():
         setattr(db_product, key, value)
@@ -204,10 +255,11 @@ def update_product(db: Session, product_id: str, product: CreateProduct) -> Prod
         db_product.slug = _unique_slug(db, slugify(requested), db_product.id)
     elif not db_product.slug:
         db_product.slug = _unique_slug(db, slugify(db_product.title), db_product.id)
+    db.flush()
+    _sync_bundle_items(db, db_product, product.bundle_items)
     rename_gallery(old_title, db_product.title)
     db.commit()
-    db.refresh(db_product)
-    return db_product
+    return get_product(db, db_product.id)
 
 
 def delete_item(db: Session, product_id: str) -> dict:
@@ -215,6 +267,10 @@ def delete_item(db: Session, product_id: str) -> dict:
 
     product = get_product(db, product_id)
     db.query(CartItemModel).filter(CartItemModel.product_id == product.id).delete()
+    db.query(BundleItemModel).filter(
+        (BundleItemModel.bundle_id == product.id) | (BundleItemModel.item_product_id == product.id)
+    ).delete(synchronize_session=False)
+    db.expire_all()
     db.delete(product)
     db.commit()
     return {"message": "Product deleted"}

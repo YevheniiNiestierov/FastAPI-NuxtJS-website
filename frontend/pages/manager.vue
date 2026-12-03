@@ -66,6 +66,29 @@
             </div>
           </div>
 
+          <div v-if="product.product_type === BUNDLE_TYPE" class="bundle-editor">
+            <label class="section-label">Що входить у набір</label>
+            <div class="add-option-row">
+              <select v-model="createBundleSelect">
+                <option value="" disabled>Оберіть товар</option>
+                <option v-for="p in createSelectableItems" :key="p.id" :value="p.id">{{ p.title }}</option>
+              </select>
+              <input type="number" min="1" v-model.number="createBundleQty" class="bundle-qty-input" />
+              <button type="button" @click="addCreateBundleItem" :disabled="!createBundleSelect">+ Додати</button>
+            </div>
+            <ul class="bundle-list" v-if="product.bundle_items.length">
+              <li v-for="(item, idx) in product.bundle_items" :key="item.product_id" class="bundle-row">
+                <span class="bundle-row-title">{{ item.title }}</span>
+                <span class="bundle-qty">
+                  <button type="button" @click="changeBundleQty(item, -1)" :disabled="item.quantity <= 1">-</button>
+                  <input type="number" min="1" v-model.number="item.quantity" @change="normalizeBundleQty(item)" />
+                  <button type="button" @click="changeBundleQty(item, 1)">+</button>
+                </span>
+                <button type="button" class="bundle-remove" @click="removeBundleItem(product, idx)">✕</button>
+              </li>
+            </ul>
+          </div>
+
           <div class="characteristics-editor">
           <label class="section-label">Характеристики:</label>
 
@@ -217,6 +240,29 @@
             </select>
           </div>
 
+          <div v-if="editingProduct.product_type === BUNDLE_TYPE" class="bundle-editor">
+            <label class="section-label">Що входить у набір</label>
+            <div class="add-option-row">
+              <select v-model="editBundleSelect">
+                <option value="" disabled>Оберіть товар</option>
+                <option v-for="p in editSelectableItems" :key="p.id" :value="p.id">{{ p.title }}</option>
+              </select>
+              <input type="number" min="1" v-model.number="editBundleQty" class="bundle-qty-input" />
+              <button type="button" @click="addEditBundleItem" :disabled="!editBundleSelect">+ Додати</button>
+            </div>
+            <ul class="bundle-list" v-if="editingProduct.bundle_items.length">
+              <li v-for="(item, idx) in editingProduct.bundle_items" :key="item.product_id" class="bundle-row">
+                <span class="bundle-row-title">{{ item.title }}</span>
+                <span class="bundle-qty">
+                  <button type="button" @click="changeBundleQty(item, -1)" :disabled="item.quantity <= 1">-</button>
+                  <input type="number" min="1" v-model.number="item.quantity" @change="normalizeBundleQty(item)" />
+                  <button type="button" @click="changeBundleQty(item, 1)">+</button>
+                </span>
+                <button type="button" class="bundle-remove" @click="removeBundleItem(editingProduct, idx)">✕</button>
+              </li>
+            </ul>
+          </div>
+
                   <div class="characteristics-editor">
           <label class="section-label">Характеристики:</label>
 
@@ -346,8 +392,10 @@
 
 <script setup>
 usePageSeo({ title: 'Панель менеджера — Natur Savon', description: 'Панель менеджера Natur Savon.', noindex: true });
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useFetch, useRuntimeConfig, navigateTo } from '#app';
+
+const BUNDLE_TYPE = 'Подарунковий набір';
 
 const config = useRuntimeConfig();
 
@@ -401,8 +449,11 @@ const confirmDeleteExecute = async () => {
 
 const startEdit = async (p) => {
   const existingChars = p.characteristics || {};
+  editBundleSelect.value = '';
+  editBundleQty.value = 1;
   editingProduct.value = {
     ...p,
+    bundle_items: (p.bundle_items || []).map(i => ({ product_id: i.product_id, title: i.title, quantity: i.quantity })),
     characteristics: {
       'Вид': existingChars['Вид'] || p.product_type || '',
       'Вага': existingChars['Вага'] || (p.weight ? `${p.weight} г` : ''),
@@ -446,7 +497,7 @@ const saveEdit = async () => {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`
       },
-      body: JSON.stringify(fields)
+      body: JSON.stringify({ ...fields, bundle_items: serializeBundleItems(fields) })
     });
     // Backend renamed the S3 images to the new title: keep local keys in sync
     if (oldTitle && oldTitle !== fields.title) {
@@ -544,8 +595,65 @@ const product = ref({
   characteristics: defaultCharacteristics(),
   price: null,
   flavour: '',
-  weight: null
+  weight: null,
+  bundle_items: []
 });
+
+// Bundle ("Подарунковий набір") contents editor
+const createBundleSelect = ref('');
+const createBundleQty = ref(1);
+const editBundleSelect = ref('');
+const editBundleQty = ref(1);
+
+const createSelectableItems = computed(() =>
+  products.value.filter(p => p.product_type !== BUNDLE_TYPE)
+);
+const editSelectableItems = computed(() =>
+  products.value.filter(p => p.product_type !== BUNDLE_TYPE && p.id !== editingProduct.value?.id)
+);
+
+const serializeBundleItems = (target) =>
+  target.product_type === BUNDLE_TYPE
+    ? (target.bundle_items || []).map(i => ({ product_id: i.product_id, quantity: Math.max(1, Number(i.quantity) || 1) }))
+    : [];
+
+const addBundleItem = (target, selectedId, qty, available) => {
+  if (!selectedId) return;
+  const amount = Math.max(1, Number(qty) || 1);
+  if (!Array.isArray(target.bundle_items)) target.bundle_items = [];
+  const existing = target.bundle_items.find(i => i.product_id === selectedId);
+  if (existing) {
+    existing.quantity = Math.max(1, Number(existing.quantity) || 1) + amount;
+    return;
+  }
+  const found = available.find(p => p.id === selectedId);
+  if (!found) return;
+  target.bundle_items.push({ product_id: found.id, title: found.title, quantity: amount });
+};
+
+const changeBundleQty = (item, delta) => {
+  item.quantity = Math.max(1, (Number(item.quantity) || 1) + delta);
+};
+
+const normalizeBundleQty = (item) => {
+  item.quantity = Math.max(1, Math.floor(Number(item.quantity)) || 1);
+};
+
+const removeBundleItem = (target, index) => {
+  target.bundle_items.splice(index, 1);
+};
+
+const addCreateBundleItem = () => {
+  addBundleItem(product.value, createBundleSelect.value, createBundleQty.value, createSelectableItems.value);
+  createBundleSelect.value = '';
+  createBundleQty.value = 1;
+};
+
+const addEditBundleItem = () => {
+  addBundleItem(editingProduct.value, editBundleSelect.value, editBundleQty.value, editSelectableItems.value);
+  editBundleSelect.value = '';
+  editBundleQty.value = 1;
+};
 
 // Temporary inputs for multi-value chips (Create & Edit)
 const newPurpose = ref('');
@@ -856,7 +964,10 @@ const createProduct = async () => {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`
       },
-      body: JSON.stringify(product.value)
+      body: JSON.stringify({
+        ...product.value,
+        bundle_items: serializeBundleItems(product.value)
+      })
     });
     await uploadAllImages(product.value.title);
     selectedFiles.value.forEach(f => URL.revokeObjectURL(f.preview));
@@ -869,8 +980,11 @@ const createProduct = async () => {
       characteristics: defaultCharacteristics(),
       price: null,
       flavour: '',
-      weight: null
+      weight: null,
+      bundle_items: []
     };
+    createBundleSelect.value = '';
+    createBundleQty.value = 1;
     newPurpose.value = '';
     newSkinType.value = '';
     await getProducts();
@@ -1339,6 +1453,76 @@ textarea {
   padding: 0;
   font-size: 0.8rem;
   line-height: 1;
+}
+
+.bundle-editor {
+  border: 1px solid #eee;
+  padding: 12px;
+  border-radius: 8px;
+  background: #fafafa;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bundle-editor .add-option-row select {
+  flex: 1;
+}
+
+.bundle-editor .add-option-row .bundle-qty-input {
+  flex: 0 0 70px;
+  width: 70px;
+}
+
+.bundle-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bundle-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f0ebfa;
+  border: 1px solid #c9b0e8;
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+
+.bundle-row-title {
+  flex: 1;
+  color: #753BBD;
+  font-size: 0.9rem;
+}
+
+.bundle-qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.bundle-qty input {
+  width: 56px;
+}
+
+.bundle-qty button,
+.bundle-remove {
+  background: #753BBD;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 4px 9px;
+  font-size: 0.85rem;
+}
+
+.bundle-remove {
+  background: none;
+  color: #753BBD;
 }
 
 </style>
