@@ -27,8 +27,22 @@ CDN_OR_S3_BASE = (
 )
 
 
+VARIANT_WIDTHS = (200, 480, 800)
+
+
 class ReorderRequest(BaseModel):
     keys: List[str]
+
+
+def _variant_keys(base: str):
+    return [f"{base}-w{w}.webp" for w in VARIANT_WIDTHS]
+
+
+def _delete_quiet(key: str):
+    try:
+        s3.delete_object(Bucket=AWS_S3_BUCKET_NAME, Key=key)
+    except Exception as e:
+        logger.warning(f"Could not delete {key}: {e}")
 
 
 def _resolve_s3_key(base: str):

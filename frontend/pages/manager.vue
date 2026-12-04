@@ -781,14 +781,24 @@ const uploadFile = async (file, filename) => {
   }
 };
 
+const IMAGE_VARIANT_WIDTHS = [200, 480, 800];
+
+// Uploads <baseKey>.webp plus resized <baseKey>-w<width>.webp variants
+const uploadImageWithVariants = async (file, baseKey) => {
+  const original = await convertToWebP(file);
+  await uploadFile(original, `${baseKey}.webp`);
+  for (const w of IMAGE_VARIANT_WIDTHS) {
+    const variant = await convertToWebP(file, w);
+    await uploadFile(variant, `${baseKey}-w${w}.webp`);
+  }
+};
+
 const uploadAllImages = async (title) => {
   if (!selectedFiles.value.length) return;
   uploadStatus.value = `Uploading 0 / ${selectedFiles.value.length}...`;
   for (let i = 0; i < selectedFiles.value.length; i++) {
     const { file } = selectedFiles.value[i];
-    const webp = await convertToWebP(file);
-    const filename = `${title}_${i + 1}.webp`;
-    await uploadFile(webp, filename);
+    await uploadImageWithVariants(file, `${title}_${i + 1}`);
     uploadStatus.value = `Uploading ${i + 1} / ${selectedFiles.value.length}...`;
   }
   uploadStatus.value = `✓ ${selectedFiles.value.length} image(s) uploaded.`;
