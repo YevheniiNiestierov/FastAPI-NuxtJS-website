@@ -50,8 +50,8 @@
             </div>
             <div class="banner-text">
               <span class="banner-title">{{ banner.display_title }}</span>
-              <span v-if="banner.custom_subtitle" class="banner-subtitle">{{ banner.custom_subtitle }}</span>
               <span class="banner-price">{{ banner.product_price }} ₴</span>
+              <span v-if="banner.custom_subtitle" class="banner-subtitle">{{ banner.custom_subtitle }}</span>
             </div>
           </NuxtLink>
         </div>
@@ -341,13 +341,13 @@ const onLinkClick = (e) => {
 
 .banner-price {
   align-self: flex-start;
-  margin-top: 6px;
-  padding: 6px 16px;
+  margin-top: 0;
+  padding: 4px 14px;
   border-radius: 24px;
   background: #753BBD;
   color: #fff;
-  font-weight: 800;
-  font-size: clamp(1rem, 1.8vw, 1.25rem);
+  font-weight: 700;
+  font-size: clamp(0.9rem, 1.5vw, 1.1rem);
 }
 
 /* ---- controls ---- */
