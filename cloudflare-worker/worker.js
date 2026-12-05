@@ -10,10 +10,14 @@
  *    The version is part of the cache key, so a replaced / re-ordered image gets a new URL
  *    and these URLs are cached "forever" (1 year, immutable).
  *  - Un-versioned URLs (e.g. typed by hand) are cached for 1 hour only.
- *  - ?w=200|480|800 selects a resized variant (see above); it is part of the cache key.
+ *  - ?w=200|480|800|1600 selects a resized variant (see above); it is part of the cache key.
  *  - Only successful responses are cached; errors (404/5xx) are never cached.
  */
 const S3_ORIGIN = 'https://natur-savon-images.s3.eu-north-1.amazonaws.com';
+
+// Keep in sync with app/images/router.py, frontend/utils/image.ts, manager.vue
+// (IMAGE_VARIANT_WIDTHS) and one_time_images_optimization_script.py.
+const VARIANT_WIDTHS = [200, 480, 800, 1600];
 
 const ONE_YEAR = 31536000;
 const ONE_HOUR = 3600;
@@ -46,8 +50,19 @@ export default {
       if (cached) return cached;
     }
 
-    // Keys stay percent-encoded (Cyrillic titles etc.); the query string is NOT sent to S3.
-    const s3Response = await fetch(`${S3_ORIGIN}${url.pathname}`, { method: request.method });
+    // Keys stay percent-encoded (Cyrillic titles etc., "banners%2F<uuid>.webp"); the query
+    // string is NOT sent to S3.
+    // ?w=<width> selects "<key>-w<width>.webp"; fall back to the original if it is missing.
+    let s3Response = null;
+    const width = parseInt(url.searchParams.get('w') || '', 10);
+    if (VARIANT_WIDTHS.includes(width) && url.pathname.endsWith('.webp')) {
+      const variantPath = url.pathname.slice(0, -'.webp'.length) + `-w${width}.webp`;
+      const variantResponse = await fetch(`${S3_ORIGIN}${variantPath}`, { method: request.method });
+      if (variantResponse.ok) s3Response = variantResponse;
+    }
+    if (!s3Response) {
+      s3Response = await fetch(`${S3_ORIGIN}${url.pathname}`, { method: request.method });
+    }
 
     if (!s3Response.ok) {
       // Never cache errors — an image uploaded later must become visible immediately.

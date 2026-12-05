@@ -25,7 +25,7 @@ S3_BUCKET = os.environ.get("AWS_S3_BUCKET_NAME", "natur-savon-images")
 MAX_DIMENSION = 1200
 WEBP_QUALITY = 80
 VARIANT_QUALITY = 78
-VARIANT_WIDTHS = (200, 480, 800)
+VARIANT_WIDTHS = (200, 480, 800, 1600)
 CACHE_CONTROL = "public, max-age=31536000, immutable"
 DRY_RUN = "--dry-run" in sys.argv
 

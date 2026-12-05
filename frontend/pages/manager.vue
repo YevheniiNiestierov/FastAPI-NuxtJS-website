@@ -196,6 +196,119 @@
       </section>
     </div>
 
+    <!-- Banners -->
+    <section class="card banners-card">
+      <h2 class="card-title">Банери</h2>
+      <button type="button" class="btn-primary" @click="startBannerCreate">+ Додати банер</button>
+      <ul class="banner-admin-list">
+        <li v-for="(b, index) in banners" :key="b.id" class="banner-admin-item" :class="{ inactive: !b.is_active }">
+          <div class="banner-admin-thumb">
+            <img v-if="b.image_url" :src="imageWithWidth(b.image_url, 200)" :alt="b.display_title" />
+            <span v-else class="banner-no-image">Немає зображення</span>
+          </div>
+          <div class="banner-admin-info">
+            <span class="banner-kind">{{ b.is_custom_image ? 'Кастомний банер' : 'Фото товару' }}</span>
+            <span class="product-name">{{ b.display_title }}</span>
+            <span class="product-price">{{ b.product_title }} · {{ b.product_price }} грн.</span>
+            <span v-if="b.custom_subtitle" class="banner-subtitle-preview">{{ b.custom_subtitle }}</span>
+          </div>
+          <label class="banner-toggle">
+            <input type="checkbox" :checked="b.is_active" @change="toggleBanner(b)" />
+            <span>{{ b.is_active ? 'Активний' : 'Неактивний' }}</span>
+          </label>
+          <div class="reorder-buttons">
+            <button type="button" :disabled="index === 0" @click="moveBanner(index, -1)" aria-label="Вгору">▲</button>
+            <button type="button" :disabled="index === banners.length - 1" @click="moveBanner(index, 1)" aria-label="Вниз">▼</button>
+          </div>
+          <div class="product-actions">
+            <button type="button" @click="startBannerEdit(b)" class="btn-edit">✎ Редагувати</button>
+            <button type="button" @click="deletingBanner = b" class="btn-delete">✕ Видалити</button>
+          </div>
+        </li>
+      </ul>
+      <p v-if="!banners.length" class="empty-list">Банерів ще немає.</p>
+      <p v-if="bannerStatus" class="upload-status">{{ bannerStatus }}</p>
+    </section>
+
+    <!-- Banner Add / Edit Modal -->
+    <div v-if="bannerForm" class="modal-overlay" @click.self="cancelBannerForm">
+      <div class="modal">
+        <h2>{{ bannerForm.id ? 'Редагувати банер' : 'Додати банер' }}</h2>
+        <form @submit.prevent="saveBanner" class="product-form">
+          <div class="form-group">
+            <label for="banner-product-search">Товар:</label>
+            <input
+              id="banner-product-search"
+              type="text"
+              v-model="bannerProductQuery"
+              placeholder="Пошук товару за назвою…"
+              autocomplete="off"
+            />
+            <ul class="banner-product-picker">
+              <li
+                v-for="p in bannerProductOptions"
+                :key="p.id"
+                :class="{ selected: p.id === bannerForm.product_id }"
+                @click="bannerForm.product_id = p.id"
+              >
+                {{ p.title }} <span class="product-price">{{ p.price }} грн.</span>
+              </li>
+              <li v-if="!bannerProductOptions.length" class="empty-list">Нічого не знайдено.</li>
+            </ul>
+            <p v-if="selectedBannerProduct" class="upload-status">Обрано: {{ selectedBannerProduct.title }}</p>
+          </div>
+
+          <div class="form-group">
+            <label for="banner-title">Заголовок банера:</label>
+            <input id="banner-title" type="text" v-model="bannerForm.custom_title" placeholder="За замовчуванням — назва товару" />
+          </div>
+          <div class="form-group">
+            <label for="banner-subtitle">Підзаголовок:</label>
+            <input id="banner-subtitle" type="text" v-model="bannerForm.custom_subtitle" placeholder="Необов'язково" />
+          </div>
+
+          <div class="form-group image-upload-section">
+            <label>Кастомне зображення банера (необов'язково):</label>
+            <p class="banner-hint">Рекомендований розмір — 1600×600 px. Без кастомного зображення буде використано перше фото товару.</p>
+            <div v-if="bannerPreviewUrl" class="banner-form-preview">
+              <img :src="bannerPreviewUrl" alt="Банер" />
+            </div>
+            <input type="file" accept="image/jpeg,image/png,image/heic,image/webp" @change="onBannerFileSelected" />
+            <button
+              v-if="bannerForm.custom_image_key || bannerForm.newFile"
+              type="button"
+              class="btn-delete"
+              style="align-self:flex-start"
+              @click="removeBannerImage"
+            >Видалити кастомне зображення</button>
+          </div>
+
+          <label class="banner-toggle">
+            <input type="checkbox" v-model="bannerForm.is_active" />
+            <span>Активний</span>
+          </label>
+
+          <div class="modal-actions">
+            <button type="submit" class="btn-primary" :disabled="bannerSaving || !bannerForm.product_id">✓ Зберегти</button>
+            <button type="button" class="btn-secondary" @click="cancelBannerForm">Скасувати</button>
+          </div>
+          <p v-if="bannerFormStatus" class="upload-status">{{ bannerFormStatus }}</p>
+        </form>
+      </div>
+    </div>
+
+    <!-- Banner Delete Confirmation -->
+    <div v-if="deletingBanner" class="modal-overlay" @click.self="deletingBanner = null">
+      <div class="modal modal-sm">
+        <h2>Видалити банер</h2>
+        <p>Ви впевнені, що хочете видалити банер <strong>{{ deletingBanner.display_title }}</strong>?</p>
+        <div class="modal-actions">
+          <button class="btn-danger" @click="deleteBannerConfirmed">✕ Видалити</button>
+          <button type="button" class="btn-secondary" @click="deletingBanner = null">Скасувати</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Edit Modal -->
     <div v-if="editingProduct" class="modal-overlay" @click.self="cancelEdit">
       <div class="modal">
@@ -394,6 +507,7 @@
 usePageSeo({ title: 'Панель менеджера — Natur Savon', description: 'Панель менеджера Natur Savon.', noindex: true });
 import { ref, computed, onMounted } from 'vue';
 import { useFetch, useRuntimeConfig, navigateTo } from '#app';
+import { imageWithWidth } from '~/utils/image';
 
 const BUNDLE_TYPE = 'Подарунковий набір';
 
@@ -781,7 +895,7 @@ const uploadFile = async (file, filename) => {
   }
 };
 
-const IMAGE_VARIANT_WIDTHS = [200, 480, 800];
+const IMAGE_VARIANT_WIDTHS = [200, 480, 800, 1600];
 
 // Uploads <baseKey>.webp plus resized <baseKey>-w<width>.webp variants
 const uploadImageWithVariants = async (file, baseKey) => {
@@ -1012,11 +1126,189 @@ const deleteProduct = async (productId) => {
       }
     });
     await getProducts();
+    await getBanners(); // banners of a deleted product are removed by the backend
   } catch (error) {
     if (!handleAuthError(error)) console.error('Error deleting product:', error);
   }
 };
 
+// ---- Banners ----
+const apiBase = useApiBase();
+const banners = ref([]);
+const bannerStatus = ref('');
+const bannerForm = ref(null); // { id, product_id, custom_title, custom_subtitle, is_active, custom_image_key, newFile, newPreview, removeImage }
+const bannerFormStatus = ref('');
+const bannerSaving = ref(false);
+const bannerProductQuery = ref('');
+const deletingBanner = ref(null);
+
+const authHeaders = () => ({ Authorization: `Bearer ${token}` });
+
+const getBanners = async () => {
+  try {
+    banners.value = await $fetch(`${apiBase}/banners/admin`, { headers: authHeaders() });
+  } catch (error) {
+    if (!handleAuthError(error)) console.error('Error fetching banners:', error);
+  }
+};
+
+const bannerProductOptions = computed(() => {
+  const q = bannerProductQuery.value.trim().toLowerCase();
+  return products.value.filter(p => !q || p.title.toLowerCase().includes(q));
+});
+
+const selectedBannerProduct = computed(() =>
+  products.value.find(p => p.id === bannerForm.value?.product_id) || null
+);
+
+// Preview of what the banner will use: new file > existing custom image > nothing
+const bannerPreviewUrl = computed(() => {
+  const f = bannerForm.value;
+  if (!f) return '';
+  if (f.newPreview) return f.newPreview;
+  if (f.custom_image_key && !f.removeImage) return f.currentImageUrl || '';
+  return '';
+});
+
+const startBannerCreate = () => {
+  bannerProductQuery.value = '';
+  bannerFormStatus.value = '';
+  bannerForm.value = {
+    id: null, product_id: '', custom_title: '', custom_subtitle: '', is_active: true,
+    custom_image_key: null, currentImageUrl: '', newFile: null, newPreview: '', removeImage: false
+  };
+};
+
+const startBannerEdit = (b) => {
+  bannerProductQuery.value = '';
+  bannerFormStatus.value = '';
+  bannerForm.value = {
+    id: b.id,
+    product_id: b.product_id,
+    custom_title: b.custom_title || '',
+    custom_subtitle: b.custom_subtitle || '',
+    is_active: b.is_active,
+    custom_image_key: b.custom_image_key,
+    currentImageUrl: b.is_custom_image ? imageWithWidth(b.image_url, 800) : '',
+    newFile: null, newPreview: '', removeImage: false
+  };
+};
+
+const cancelBannerForm = () => {
+  if (bannerForm.value?.newPreview) URL.revokeObjectURL(bannerForm.value.newPreview);
+  bannerForm.value = null;
+  bannerFormStatus.value = '';
+};
+
+const onBannerFileSelected = (event) => {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+  if (bannerForm.value.newPreview) URL.revokeObjectURL(bannerForm.value.newPreview);
+  bannerForm.value.newFile = file;
+  bannerForm.value.newPreview = URL.createObjectURL(file);
+  bannerForm.value.removeImage = false;
+};
+
+const removeBannerImage = () => {
+  const f = bannerForm.value;
+  if (f.newPreview) URL.revokeObjectURL(f.newPreview);
+  f.newFile = null;
+  f.newPreview = '';
+  f.removeImage = true; // saved as custom_image_key = null (backend cleans up S3)
+};
+
+// Uploads banners/<uuid>.webp plus -w<width> variants straight to S3; returns the key
+const uploadBannerImage = async (file) => {
+  const { key, urls } = await $fetch(`${apiBase}/banners/upload-url`, {
+    method: 'POST',
+    headers: authHeaders()
+  });
+  await uploadToS3(urls.original, await convertToWebP(file, 1600));
+  for (const w of IMAGE_VARIANT_WIDTHS) {
+    await uploadToS3(urls[String(w)], await convertToWebP(file, w));
+  }
+  return key;
+};
+
+const saveBanner = async () => {
+  const f = bannerForm.value;
+  if (!f?.product_id) return;
+  bannerSaving.value = true;
+  try {
+    let newKey = null;
+    if (f.newFile) {
+      bannerFormStatus.value = 'Завантаження зображення…';
+      newKey = await uploadBannerImage(f.newFile);
+    }
+    const body = {
+      product_id: f.product_id,
+      custom_title: f.custom_title.trim() || null,
+      custom_subtitle: f.custom_subtitle.trim() || null,
+      is_active: f.is_active
+    };
+    if (newKey) body.custom_image_key = newKey;
+    else if (f.removeImage) body.custom_image_key = null;
+
+    bannerFormStatus.value = 'Збереження…';
+    await $fetch(f.id ? `${apiBase}/banners/${f.id}` : `${apiBase}/banners/`, {
+      method: f.id ? 'PATCH' : 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify(body)
+    });
+    cancelBannerForm();
+    bannerStatus.value = '✓ Банер збережено.';
+    await getBanners();
+  } catch (error) {
+    if (!handleAuthError(error)) {
+      console.error('Error saving banner:', error);
+      bannerFormStatus.value = '✗ Не вдалося зберегти банер.';
+    }
+  } finally {
+    bannerSaving.value = false;
+  }
+};
+
+const toggleBanner = async (b) => {
+  try {
+    await $fetch(`${apiBase}/banners/${b.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({ is_active: !b.is_active })
+    });
+  } catch (error) {
+    if (!handleAuthError(error)) console.error('Error toggling banner:', error);
+  }
+  await getBanners();
+};
+
+const moveBanner = async (index, delta) => {
+  const target = index + delta;
+  if (target < 0 || target >= banners.value.length) return;
+  const ids = banners.value.map(b => b.id);
+  [ids[index], ids[target]] = [ids[target], ids[index]];
+  try {
+    await $fetch(`${apiBase}/banners/reorder`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({ banner_ids: ids })
+    });
+  } catch (error) {
+    if (!handleAuthError(error)) console.error('Error reordering banners:', error);
+  }
+  await getBanners();
+};
+
+const deleteBannerConfirmed = async () => {
+  const id = deletingBanner.value.id;
+  deletingBanner.value = null;
+  try {
+    await $fetch(`${apiBase}/banners/${id}`, { method: 'DELETE', headers: authHeaders() });
+  } catch (error) {
+    if (!handleAuthError(error)) console.error('Error deleting banner:', error);
+  }
+  await getBanners();
+};
 
 onMounted(() => {
   token = localStorage.getItem('access_token') ?? '';
@@ -1024,6 +1316,7 @@ onMounted(() => {
   getFlavours();
   getTypes();
   getProducts();
+  getBanners();
 });
 </script>
 
@@ -1533,6 +1826,137 @@ textarea {
 .bundle-remove {
   background: none;
   color: #753BBD;
+}
+
+/* Banners */
+.banners-card {
+  margin-top: 24px;
+}
+
+.banner-admin-list {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.banner-admin-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #eee;
+  border-radius: 7px;
+  background: #fafafa;
+  flex-wrap: wrap;
+}
+
+.banner-admin-item.inactive {
+  opacity: 0.6;
+}
+
+.banner-admin-thumb {
+  width: 140px;
+  height: 64px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #eee;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.banner-admin-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.banner-no-image {
+  font-size: 0.75rem;
+  color: #aaa;
+  text-align: center;
+}
+
+.banner-admin-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 160px;
+}
+
+.banner-kind {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #753BBD;
+  text-transform: uppercase;
+}
+
+.banner-subtitle-preview {
+  font-size: 0.8rem;
+  color: #777;
+}
+
+.banner-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.banner-toggle input {
+  width: auto;
+}
+
+.banner-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #888;
+}
+
+.banner-form-preview img {
+  max-width: 100%;
+  max-height: 160px;
+  border-radius: 6px;
+  border: 1px solid #ddd;
+}
+
+.banner-product-picker {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 180px;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+
+.banner-product-picker li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.banner-product-picker li:hover {
+  background: #f0ebfa;
+}
+
+.banner-product-picker li.selected {
+  background: #e2d5f5;
+  font-weight: 600;
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 </style>

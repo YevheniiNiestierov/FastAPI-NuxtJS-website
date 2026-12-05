@@ -9,6 +9,7 @@ from app.cart import router as cart_router
 from app.order import router as order_router
 from app.images import router as image_router
 from app.auth import router as auth_router
+from app.banners import router as banner_router
 
 app = FastAPI()
 
@@ -32,6 +33,7 @@ app.include_router(cart_router.router)
 app.include_router(order_router.router)
 app.include_router(image_router.router)
 app.include_router(auth_router.router)
+app.include_router(banner_router.router)
 
 Base.metadata.create_all(bind=engine)
 

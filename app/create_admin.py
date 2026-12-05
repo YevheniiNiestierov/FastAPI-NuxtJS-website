@@ -5,6 +5,7 @@ from app.users.models import User
 from app.users.hashing import get_password_hash
 from app.products.models import BundleItemModel  # noqa: F401  (registers the table before create_all)
 from app.products.crud import seed_types_and_flavours, backfill_slugs
+from app.banners.models import Banner  # noqa: F401  (registers the table before create_all)
 
 def create_admin():
     Base.metadata.create_all(bind=engine)
@@ -30,6 +31,26 @@ def create_admin():
             "CONSTRAINT ck_bundle_items_quantity_positive CHECK (quantity >= 1), "
             "CONSTRAINT ck_bundle_items_no_self CHECK (bundle_id <> item_product_id))"
         ))
+        # banners: create_all makes the table on fresh DBs; keep older/partial schemas in line
+        conn.execute(text(
+            "CREATE TABLE IF NOT EXISTS banners ("
+            "id SERIAL PRIMARY KEY, "
+            "product_id VARCHAR NOT NULL REFERENCES products(id) ON DELETE CASCADE, "
+            "custom_image_key VARCHAR, "
+            "custom_title VARCHAR, "
+            "custom_subtitle VARCHAR, "
+            "sort_order INTEGER NOT NULL DEFAULT 0, "
+            "is_active BOOLEAN NOT NULL DEFAULT TRUE, "
+            "created_at TIMESTAMPTZ NOT NULL DEFAULT now(), "
+            "updated_at TIMESTAMPTZ NOT NULL DEFAULT now())"
+        ))
+        conn.execute(text("ALTER TABLE banners ADD COLUMN IF NOT EXISTS custom_image_key VARCHAR"))
+        conn.execute(text("ALTER TABLE banners ADD COLUMN IF NOT EXISTS custom_title VARCHAR"))
+        conn.execute(text("ALTER TABLE banners ADD COLUMN IF NOT EXISTS custom_subtitle VARCHAR"))
+        conn.execute(text("ALTER TABLE banners ADD COLUMN IF NOT EXISTS sort_order INTEGER NOT NULL DEFAULT 0"))
+        conn.execute(text("ALTER TABLE banners ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE"))
+        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_banners_product_id ON banners (product_id)"))
+        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_banners_sort_order ON banners (sort_order)"))
     db = SessionLocal()
     try:
         seed_types_and_flavours(db)

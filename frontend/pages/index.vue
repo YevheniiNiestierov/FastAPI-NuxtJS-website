@@ -27,6 +27,9 @@
       <!-- H2 for section hierarchy; visually hidden -->
       <h2 class="visually-hidden">Каталог товарів</h2>
 
+      <!-- Hero banners: not rendered at all when there are no active banners -->
+      <BannerCarousel v-if="banners.length" :banners="banners" />
+
       <section class="type-filter">
         <button
           class="filter-btn"
@@ -142,6 +145,10 @@ const { data: catalogData } = await useAsyncData('catalog', async () => {
 });
 
 productTypes.value = catalogData.value?.types ?? [];
+const { data: bannersData } = await useAsyncData('banners', () =>
+  $fetch(`${apiBase}/banners/`).catch(() => [])
+);
+const banners = computed(() => (Array.isArray(bannersData.value) ? bannersData.value : []));
 products.value = (catalogData.value?.products ?? []).map(product => {
   const images = product.images ?? [];
   return {

@@ -264,8 +264,11 @@ def update_product(db: Session, product_id: str, product: CreateProduct) -> Prod
 
 def delete_item(db: Session, product_id: str) -> dict:
     from app.cart.models import CartItemModel
+    from app.banners.crud import custom_keys_for_product, delete_banner_files
 
     product = get_product(db, product_id)
+    # Banner rows are removed by the DB cascade; collect their custom images first
+    banner_image_keys = custom_keys_for_product(db, product.id)
     db.query(CartItemModel).filter(CartItemModel.product_id == product.id).delete()
     db.query(BundleItemModel).filter(
         (BundleItemModel.bundle_id == product.id) | (BundleItemModel.item_product_id == product.id)
@@ -273,4 +276,6 @@ def delete_item(db: Session, product_id: str) -> dict:
     db.expire_all()
     db.delete(product)
     db.commit()
+    for key in banner_image_keys:
+        delete_banner_files(key)
     return {"message": "Product deleted"}

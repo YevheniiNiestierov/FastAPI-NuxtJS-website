@@ -27,7 +27,7 @@ CDN_OR_S3_BASE = (
 )
 
 
-VARIANT_WIDTHS = (200, 480, 800)
+VARIANT_WIDTHS = (200, 480, 800, 1600)
 
 
 class ReorderRequest(BaseModel):

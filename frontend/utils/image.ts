@@ -4,7 +4,7 @@
 // variant does not exist, e.g. for images uploaded before variants were introduced).
 // Keep VARIANT_WIDTHS in sync with cloudflare-worker/worker.js and app/images/router.py.
 
-export const VARIANT_WIDTHS = [200, 480, 800] as const;
+export const VARIANT_WIDTHS = [200, 480, 800, 1600] as const;
 
 /** Add ?w=<width> to a CDN url (works with or without an existing ?v=). Empty url stays empty. */
 export const imageWithWidth = (url: string | null | undefined, width: number): string => {
