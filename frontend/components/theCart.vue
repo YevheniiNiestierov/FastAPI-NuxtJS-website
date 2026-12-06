@@ -166,9 +166,10 @@ onMounted(async () => {
 .cart-container {
   background: #fff;
   border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   padding: 20px;
   max-width: 100%;
+  box-sizing: border-box;
 }
 
 /* Header Styles for Wrap/Unwrap */
@@ -347,7 +348,8 @@ onMounted(async () => {
 }
 
 .checkout-button {
-  display: inline-block;
+  display: block;
+  box-sizing: border-box;
   background-color: #753BBD;
   color: white;
   padding: 12px 24px;
@@ -373,6 +375,7 @@ onMounted(async () => {
 
 @media (min-width: 768px) {
   .checkout-button {
+    display: inline-block;
     width: auto;
   }
 }
