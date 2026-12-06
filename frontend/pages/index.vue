@@ -178,6 +178,14 @@ usePageSeo({
 
 // ItemList of the catalog for crawlers / LLMs
 useHead(() => ({
+  link: [
+    { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+    { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
+    {
+      rel: 'stylesheet',
+      href: 'https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap'
+    }
+  ],
   script: [
     {
       key: 'ld-catalog',
@@ -372,12 +380,13 @@ onUnmounted(() => {
 }
 
 .brand-tagline {
-  margin: 12px 0 0;
-  font-size: 1.1rem;
-  font-weight: 500;
-  color: #475569;
+  margin: 10px 0 0;
+  font-family: 'Caveat', cursive;
+  font-size: 2.2rem;
+  font-weight: 600;
+  color: #753BBD;
   letter-spacing: 0.01em;
-  line-height: 1.4;
+  line-height: 1.2;
 }
 
 /* Layout Grid */
@@ -657,8 +666,8 @@ onUnmounted(() => {
     width: 170px;
   }
 
-  .brand-tagline {
-    font-size: 0.95rem;
+.brand-tagline {
+    font-size: 1.65rem;
   }
 
   .type-filter {
