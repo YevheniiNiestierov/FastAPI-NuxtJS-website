@@ -1,52 +1,59 @@
 <template>
   <div class="store-wrapper">
-    <header class="store-header">
-      <!-- H1 for SEO; visually hidden so the logo remains the visual header -->
-      <h1 class="visually-hidden">Натуральна косметика та мило Natur Savon</h1>
+    <div class="store-container">
+      <header class="store-header">
+        <!-- H1 for SEO; visually hidden so the logo remains the visual header -->
+        <h1 class="visually-hidden">Натуральна косметика та мило Natur Savon</h1>
 
-      <nav class="header-nav">
-        <NuxtLink to="/about" class="nav-link">Про нас</NuxtLink>
-        <NuxtLink to="/contract" class="nav-link">Публічний договір</NuxtLink>
-      </nav>
-      <NuxtLink v-if="isAdmin" to="/manager" class="admin-link">Панель менеджера</NuxtLink>
-    </header>
-        <section class="brand-section">
-          <img
-            src="/natur_savon_logo_250.webp"
-            srcset="/natur_savon_logo_250.webp 250w, /natur_savon_logo_360.webp 360w, /natur_savon_logo_500.webp 500w"
-            sizes="(max-width: 768px) 180px, 250px"
-            alt="Natur Savon Logo - Натуральне мило"
-            width="250"
-            height="250"
-            fetchpriority="high"
-            decoding="async"
-            class="brand-image"
-          >
-        </section>
-    <main class="main-content">
-      <!-- H2 for section hierarchy; visually hidden -->
-      <h2 class="visually-hidden">Каталог товарів</h2>
+        <nav class="header-nav">
+          <NuxtLink to="/about" class="nav-link">Про нас</NuxtLink>
+          <NuxtLink to="/contract" class="nav-link">Публічний договір</NuxtLink>
+        </nav>
+        <NuxtLink v-if="isAdmin" to="/manager" class="admin-link">Панель менеджера</NuxtLink>
+      </header>
 
-      <!-- Hero banners: not rendered at all when there are no active banners -->
-      <BannerCarousel v-if="banners.length" :banners="banners" />
-
-      <section class="type-filter">
-        <button
-          class="filter-btn"
-          :class="{ active: selectedType === null }"
-          @click="selectedType = null"
-        >Всі</button>
-        <button
-          v-for="type in productTypes"
-          :key="type"
-          class="filter-btn"
-          :class="{ active: selectedType === type }"
-          @click="selectedType = type"
-        >{{ type }}</button>
+      <section class="brand-section">
+        <img
+          src="/natur_savon_logo_250.webp"
+          srcset="/natur_savon_logo_250.webp 250w, /natur_savon_logo_360.webp 360w, /natur_savon_logo_500.webp 500w"
+          sizes="(max-width: 768px) 180px, 250px"
+          alt="Natur Savon Logo - Натуральне мило"
+          width="250"
+          height="250"
+          fetchpriority="high"
+          decoding="async"
+          class="brand-image"
+        >
+        <p class="brand-tagline">Сімейна майстерня натурального мила</p>
       </section>
-      <section class="products-section">
-        <div class="product-grid">
-          <div v-for="(product, idx) in filteredProducts" :key="product.id" class="product-card" @mouseenter="product.hovered = true">
+
+      <main class="main-content">
+        <!-- H2 for section hierarchy; visually hidden -->
+        <h2 class="visually-hidden">Каталог товарів</h2>
+
+        <!-- Hero banners: not rendered at all when there are no active banners -->
+        <section v-if="banners.length" class="banner-section">
+          <BannerCarousel :banners="banners" />
+        </section>
+
+        <section class="type-filter">
+          <button
+            class="filter-btn"
+            :class="{ active: selectedType === null }"
+            @click="selectedType = null"
+          >Всі</button>
+          <button
+            v-for="type in productTypes"
+            :key="type"
+            class="filter-btn"
+            :class="{ active: selectedType === type }"
+            @click="selectedType = type"
+          >{{ type }}</button>
+        </section>
+
+        <section class="products-section">
+          <div class="product-grid">
+            <div v-for="(product, idx) in filteredProducts" :key="product.id" class="product-card" @mouseenter="product.hovered = true">
               <div class="image-container">
                 <NuxtLink :to="`/products/${product.slug || product.id}`" class="image-link">
                   <img
@@ -68,33 +75,34 @@
                   />
                 </NuxtLink>
               </div>
-            <div class="product-info">
-              <h3 class="product-title">{{ product.title }}</h3>
-              <p class="product-description">{{ product.description }}</p>
+              <div class="product-info">
+                <h3 class="product-title">{{ product.title }}</h3>
+                <p class="product-description">{{ product.description }}</p>
 
-              <div class="product-meta">
-                <span class="product-weight">{{ product.weight }} г.</span>
-                <span class="product-price">{{ product.price }} ₴</span>
-              </div>
-
-              <div class="product-actions">
-                <div class="quantity-controls">
-                  <div class="qty-controls">
-                    <button type="button" class="qty-btn" @click="product.quantity = Math.max(1, product.quantity - 1)">−</button>
-                    <input type="number" v-model.number="product.quantity" min="1" class="quantity-input" />
-                    <button type="button" class="qty-btn" @click="product.quantity++">+</button>
-                  </div>
+                <div class="product-meta">
+                  <span class="product-weight">{{ product.weight }} г.</span>
+                  <span class="product-price">{{ product.price }} ₴</span>
                 </div>
-                <button @click="addItemToCart(product)" class="btn-primary">
-                  Додати
-                </button>
+
+                <div class="product-actions">
+                  <div class="quantity-controls">
+                    <div class="qty-controls">
+                      <button type="button" class="qty-btn" @click="product.quantity = Math.max(1, product.quantity - 1)">−</button>
+                      <input type="number" v-model.number="product.quantity" min="1" class="quantity-input" />
+                      <button type="button" class="qty-btn" @click="product.quantity++">+</button>
+                    </div>
+                  </div>
+                  <button @click="addItemToCart(product)" class="btn-primary">
+                    Додати
+                  </button>
+                </div>
+                <NuxtLink :to="`/products/${product.slug || product.id}`" class="details-link">Детальніше про товар</NuxtLink>
               </div>
-              <NuxtLink :to="`/products/${product.slug || product.id}`" class="details-link">Детальніше про товар</NuxtLink>
             </div>
           </div>
-        </div>
-      </section>
-    </main>
+        </section>
+      </main>
+    </div>
 
     <div class="cart-wrapper">
       <theCart />
@@ -254,14 +262,134 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-/* Modern Color Palette */
-:root {
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --bg-body: #f8fafc;
-  --text-main: #1e293b;
-  --text-muted: #64748b;
-  --card-bg: #ffffff;
+.store-wrapper {
+  font-family: 'Inter', -apple-system, sans-serif;
+  background-color: transparent;
+  min-height: 100vh;
+  padding: 32px 20px;
+  color: #1e293b;
+}
+
+.store-container {
+  max-width: 1248px;
+  margin: 0 auto;
+  background-color: #ffffff;
+  border-radius: 20px;
+  padding: 28px 32px 44px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
+  box-sizing: border-box;
+}
+
+.store-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  max-width: 1200px;
+  margin: 0 auto 24px;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.header-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 18px;
+  border: 2px solid #753BBD;
+  border-radius: 24px;
+  background: #ffffff;
+  color: #753BBD;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+  line-height: 1.25;
+  transition: background 0.18s, color 0.18s;
+}
+
+.nav-link:hover {
+  background: #753BBD;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.admin-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 18px;
+  border: 2px solid #753BBD;
+  border-radius: 24px;
+  background: #753BBD;
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+  line-height: 1.25;
+  transition: background 0.18s, border-color 0.18s;
+}
+
+.admin-link:hover {
+  background: #984ABD;
+  border-color: #984ABD;
+}
+
+/* Brand Logo & Tagline */
+.brand-section {
+  max-width: 1200px;
+  margin: 0 auto 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: #ffffff;
+}
+
+.brand-image {
+  width: 220px;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+.brand-tagline {
+  margin: 12px 0 0;
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: #475569;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+}
+
+/* Layout Grid */
+.main-content {
+  max-width: 1200px;
+  margin: 0 auto;
+  background: #ffffff;
+}
+
+.banner-section {
+  background: #ffffff;
+  margin-bottom: 28px;
 }
 
 /* Type filter bar */
@@ -281,7 +409,7 @@ onUnmounted(() => {
   padding: 8px 12px;
   border: 2px solid #753BBD;
   border-radius: 24px;
-  background: white;
+  background: #ffffff;
   color: #753BBD;
   font-weight: 600;
   font-size: 0.9rem;
@@ -294,104 +422,17 @@ onUnmounted(() => {
   transition: background 0.18s, color 0.18s;
 }
 
-@media (max-width: 768px) {
-  .type-filter {
-    gap: 8px;
-  }
-
-  .filter-btn {
-    flex: 1 1 calc(50% - 8px);
-    max-width: none;
-    padding: 8px 10px;
-    font-size: 0.85rem;
-  }
-}
-
 .filter-btn:hover,
 .filter-btn.active {
   background: #753BBD;
-  color: white;
-}
-
-.store-wrapper {
-  font-family: 'Inter', -apple-system, sans-serif;
-  background-color: transparent;
-  min-height: 100vh;
-  padding: 40px 20px;
-  color: #1e293b;
-}
-
-.store-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  max-width: 1200px;
-  margin: 0 auto 40px;
-}
-
-.store-header h1 {
-  font-size: 2rem;
-  font-weight: 800;
-  margin: 0;
-}
-
-.visually-hidden {
-  position: absolute !important;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-.visually-hidden {
-  position: absolute !important;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-.header-nav {
-  display: flex;
-  gap: 18px;
-  align-items: center;
-}
-
-.nav-link {
-  color: #753BBD;
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 0.9rem;
-  transition: color 0.2s;
-}
-
-.nav-link:hover {
-  color: #984ABD;
-  text-decoration: underline;
-}
-
-.admin-link {
-  color: var(--primary);
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 0.9rem;
-}
-
-/* Layout Grid */
-.main-content {
-  max-width: 1200px;
-  margin: 0 auto;
+  color: #ffffff;
 }
 
 /* Product Cards */
+.products-section {
+  background: #ffffff;
+}
+
 .product-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -399,10 +440,11 @@ onUnmounted(() => {
 }
 
 .product-card {
-  background: white;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.07);
   transition: transform 0.2s, box-shadow 0.2s;
   display: flex;
   flex-direction: column;
@@ -511,6 +553,7 @@ onUnmounted(() => {
   width: fit-content;
   overflow: hidden;
 }
+
 .qty-btn {
   background: #f5f5f5;
   border: none;
@@ -521,7 +564,11 @@ onUnmounted(() => {
   color: #555;
   transition: background 0.2s;
 }
-.qty-btn:hover { background: #e8e8e8; }
+
+.qty-btn:hover {
+  background: #e8e8e8;
+}
+
 .quantity-input {
   width: 56px;
   height: 42px;
@@ -534,13 +581,17 @@ onUnmounted(() => {
   box-sizing: border-box;
   -moz-appearance: textfield;
 }
+
 .quantity-input::-webkit-outer-spin-button,
-.quantity-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.quantity-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
 
 .btn-primary {
   flex-grow: 1;
   background: #753BBD;
-  color: white;
+  color: #ffffff;
   border: none;
   padding: 10px;
   border-radius: 8px;
@@ -549,7 +600,9 @@ onUnmounted(() => {
   transition: background 0.2s;
 }
 
-.btn-primary:hover { background: #984ABD; }
+.btn-primary:hover {
+  background: #984ABD;
+}
 
 .details-link {
   display: block;
@@ -571,39 +624,58 @@ onUnmounted(() => {
 }
 
 @media (max-width: 768px) {
+  .store-wrapper {
+    padding: 16px 12px;
+  }
+
+  .store-container {
+    padding: 20px 16px 32px;
+    border-radius: 16px;
+  }
+
+  .store-header {
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+
+  .header-nav {
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .nav-link,
+  .admin-link {
+    padding: 7px 14px;
+    font-size: 0.85rem;
+  }
+
+  .brand-section {
+    margin-bottom: 24px;
+  }
+
+  .brand-image {
+    width: 170px;
+  }
+
+  .brand-tagline {
+    font-size: 0.95rem;
+  }
+
+  .type-filter {
+    gap: 8px;
+  }
+
+  .filter-btn {
+    flex: 1 1 calc(50% - 8px);
+    max-width: none;
+    padding: 8px 10px;
+    font-size: 0.85rem;
+  }
+
   .cart-wrapper {
     position: static;
     max-width: none;
-    margin-top: 40px;
-  }
-}
-
-.brand-section {
-  width: 350px; /* Fixed width for the circle */
-  height: 350px; /* Fixed height to match width */
-  margin: 0 auto 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 1);
-  backdrop-filter: blur(8px);
-  border-radius: 50%; /* Makes it a perfect circle */
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-}
-
-.brand-image {
-  max-width: 250px; /* Slightly smaller than the circle container */
-  height: auto;
-  object-fit: contain;
-}
-
-@media (max-width: 768px) {
-  .brand-section {
-    width: 250px; /* Smaller circle for mobile */
-    height: 250px;
-  }
-  .brand-image {
-    max-width: 180px; /* Smaller logo for mobile */
+    margin-top: 24px;
   }
 }
 </style>
