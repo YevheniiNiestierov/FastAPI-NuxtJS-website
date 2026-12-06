@@ -107,6 +107,7 @@ def serialize(banners: list[Banner]) -> list[dict]:
             "product_id": b.product_id,
             "product_slug": product.slug,
             "product_title": product.title,
+            "product_type": product.product_type,
             "product_price": product.price,
             "custom_title": b.custom_title,
             "custom_subtitle": b.custom_subtitle,

@@ -33,6 +33,7 @@ class BannerPublic(BaseModel):
     product_id: str
     product_slug: Optional[str] = None
     product_title: str
+    product_type: Optional[str] = None
     product_price: int
     custom_title: Optional[str] = None
     custom_subtitle: Optional[str] = None

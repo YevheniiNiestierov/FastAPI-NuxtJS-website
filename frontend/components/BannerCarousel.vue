@@ -49,6 +49,7 @@
               >
             </div>
             <div class="banner-text">
+              <span v-if="banner.product_type" class="banner-type">{{ banner.product_type }}</span>
               <span class="banner-title">{{ banner.display_title }}</span>
               <span class="banner-price">{{ banner.product_price }} ₴</span>
               <span v-if="banner.custom_subtitle" class="banner-subtitle">{{ banner.custom_subtitle }}</span>
@@ -339,15 +340,28 @@ const onLinkClick = (e) => {
   opacity: 0.9;
 }
 
-.banner-price {
-  align-self: flex-start;
-  margin-top: 0;
-  padding: 4px 14px;
-  border-radius: 24px;
-  background: #753BBD;
-  color: #fff;
+.banner-type {
+  font-size: clamp(0.75rem, 1.2vw, 0.9rem);
   font-weight: 700;
-  font-size: clamp(0.9rem, 1.5vw, 1.1rem);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.banner-link--product .banner-type {
+  color: #753BBD;
+}
+
+/* price: same size as the title, directly below it */
+.banner-price {
+  margin-top: -6px;
+  font-size: clamp(1.3rem, 3vw, 2.2rem);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.banner-link--product .banner-price {
+  color: #753BBD;
 }
 
 /* ---- controls ---- */
