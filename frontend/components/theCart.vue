@@ -10,7 +10,7 @@ const productsInCart = useState('productsInCart', () => []);
 const totalPrice = useState('totalPrice', () => 0);
 const sessionID = useState('sessionID', () => null);
 
-const isCartExpanded = ref(true);
+const isCartExpanded = ref(false);
 
 // -- Methods --
 const toggleCart = () => {
